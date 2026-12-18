@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>E-mails de rappel · Unessia</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; font-family: Nunito, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #2F302F;
+         background: #9DB38F url(/invitations/perso-2.jpg) center / cover no-repeat fixed; }
+  .voile { min-height: 100vh; background: linear-gradient(180deg, rgba(20,30,25,0), rgba(20,30,25,.3));
+           padding: calc(env(safe-area-inset-top) + 18px) 14px calc(env(safe-area-inset-bottom) + 22px); }
+  .page { max-width: 460px; margin: 0 auto; }
+  .marque { display: flex; align-items: center; gap: 8px; color: #fff; font-weight: 800; letter-spacing: .22em; font-size: 13px; text-shadow: 0 1px 6px rgba(0,0,0,.4); margin-bottom: 24vh; }
+  .marque img { width: 30px; height: 30px; background: #fff; border-radius: 50%; padding: 3px; }
+  .carte { background: rgba(255,255,255,.93); border-radius: 26px; padding: 24px 20px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.45); }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p { font-size: 15px; line-height: 1.6; color: #4E4B46; margin: 0 0 14px; }
+  button { width: 100%; border: 0; border-radius: 14px; padding: 14px; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .principal { background: #6F8A65; color: #fff; } .secondaire { background: #F4EEE3; color: #6F5B3E; margin-top: 10px; }
+  button:disabled { opacity: .55; }
+  .erreur { color: #9A4B2E; font-size: 14px; margin-top: 10px; }
+  .signature { text-align: center; font-size: 11px; color: #fff; margin-top: 12px; text-shadow: 0 1px 4px rgba(0,0,0,.45); }
+  .signature a { color: #fff; }
+</style>
+</head>
+<body>
+<div class="voile"><div class="page">
+  <div class="marque"><img src="https://unessia.fr/logo-unessia.png" alt="">UNESSIA</div>
+  <div class="carte" id="carte">
+    <h1>Ne plus recevoir ces e-mails ?</h1>
+    <p>Unessia vous écrit au plus deux fois quand vous n'ouvrez plus l'app : après 14 jours, puis après 45 jours. Vous pouvez arrêter ces e-mails ; vos rappels et vos invitations ne changent pas.</p>
+    <button class="principal" id="arreter">Ne plus recevoir ces e-mails</button>
+    <p class="erreur" id="erreur" role="alert"></p>
+  </div>
+  <p class="signature">Unessia, l'organisation sereine · <a href="https://app.unessia.fr/confidentialite.html">Confidentialité</a></p>
+</div></div>
+<script>
+  // 🌿 Désinscription des e-mails de rappel (comptes inactifs). Rien n'est
+  // envoyé sans un clic : un logiciel qui ouvre les liens ne désinscrit pas.
+  (function () {
+    var API = "https://kiijennbanzhqrygjesx.supabase.co/functions/v1/make-server-f4a7046f/relance-desinscription";
+    var q = new URLSearchParams(window.location.search);
+    var u = q.get("u") || "", t = q.get("t") || "";
+    var carte = document.getElementById("carte");
+    function erreur(m) { var e = document.getElementById("erreur"); if (e) e.textContent = m; }
+    if (!/^[0-9a-f-]{20,40}$/i.test(u) || !t) {
+      carte.innerHTML = "<h1>Lien incomplet</h1><p>Ouvrez à nouveau le lien depuis l'e-mail, ou changez ce réglage dans l'app : Paramètres → Récaps et rappels.</p>";
+      return;
+    }
+    function envoyer(reprendre) {
+      var b = carte.querySelectorAll("button"); for (var i = 0; i < b.length; i++) b[i].disabled = true;
+      fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ u: u, t: t, reprendre: reprendre }) })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (x) {
+          if (!x.ok) { erreur(x.d && x.d.error === "lien" ? "Ce lien n'est pas valable. Changez ce réglage dans l'app : Paramètres → Récaps et rappels." : "Une erreur est survenue. Réessayez."); for (var k = 0; k < b.length; k++) b[k].disabled = false; return; }
+          if (reprendre) {
+            carte.innerHTML = "<h1>C'est noté 🌿</h1><p>Vous recevrez de nouveau ces e-mails si vous n'ouvrez plus l'app.</p>";
+          } else {
+            carte.innerHTML = "<h1>C'est noté 🌿</h1><p>Vous ne recevrez plus ces e-mails. Vous pouvez changer d'avis à tout moment dans l'app : Paramètres → Récaps et rappels.</p><button class=\"secondaire\" id=\"reprendre\">Finalement, les recevoir</button><p class=\"erreur\" id=\"erreur\" role=\"alert\"></p>";
+            document.getElementById("reprendre").onclick = function () { envoyer(true); };
+          }
+        })
+        .catch(function () { erreur("Pas de connexion. Réessayez."); for (var k = 0; k < b.length; k++) b[k].disabled = false; });
+    }
+    document.getElementById("arreter").onclick = function () { envoyer(false); };
+  })();
+</script>
+</body>
+</html>
